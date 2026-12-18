@@ -1,125 +1,49 @@
 # X Article Formatting Rules
 
-## What X Articles Support
+## Platform Behavior (Preserved vs. Dropped)
 
-X (Twitter) articles support a limited subset of markdown:
-- `# H1` and `## H2` headers
-- `**bold**`
-- `> blockquotes`
-- ` ```code blocks``` `
-- Inline `code`
-- `---` horizontal rules
-- Plain paragraphs
+- **Supported:** `# H1` (Title field), `## H2` subheadings, `**bold**`, `*italic*`, `> blockquotes`, short native bullet/numbered lists, clickable `[label](url)` links, images (`5:2` cover), and native tables (inserted via X's UI).
+- **Dropped/flattened on paste:** `---` horizontal rules (omit them), inline `` `backticks` `` (use only for literal code, filenames, or flags — never plain numbers, units, or hostnames), and raw HTML `<table>` / fenced `<pre><code>` tables (flatten into proportional text).
+- **Logged-out table caveat:** Native tables render properly in the logged-in X app, while X's logged-out web viewer degrades them to pipe-delimited plain text. Use a HiDPI PNG if identical logged-out rendering matters.
 
-X articles do NOT render:
-- Markdown tables (`| col | col |`)
-- Bullet lists (`-` or `*`)
-- Numbered lists
-- Hyperlinks (text renders but links are not clickable in a useful way)
-- HTML tags
+## Pasting into X Articles
 
-## Conversion Rules
+X expects clipboard `text/html`, not raw `.md` (HTML paste preserves headings/quotes better than RTF). X does not auto-create native tables from pasted HTML, Markdown, or Sheets tables:
+1. Open the CSS-free `pandoc` HTML preview in Chrome (or VS Code `Cmd+Shift+V`).
+2. Paste `#` into X's separate **Title** field, then select paragraph 1 through the end (`Cmd+C` → `Cmd+V`) into the body.
+3. For each table, insert a native X **Table** sized to the printed `rows × columns` (incl. header), then paste the pipe block inside it.
 
-### Tables → ASCII
+## Formatting Rules
 
-Convert markdown tables to fixed-width ASCII. Remove `|---|---|` separator rows.
-Align columns with spaces. Keep pipe separators.
-
-Example input:
+### Tables
+Use space-padded pipe blocks inside ` ``` ` (headers row 1, dashes row 2, no outer pipes) so they paste into X's native Table and stay legible in logged-out fallback:
 ```
-| Model | TTFT | tok/s |
-|-------|------|-------|
-| Sonnet 4.6 | 2.0s | 89.2 |
-| Qwen GGUF | 633s | 2.0 |
+Attempt |Model        |TTFT |tok/s
+--------|-------------|-----|-----
+1       |Sonnet 4.6   |2.0s | 89.2
+2       |RVC (Applio) |n/a  |  n/a
 ```
+When any model has a version number (e.g., `RVC v2`), put iterations in an `Attempt` column (`1`, `2`, `3`) instead of `v1`/`v2`. Truncate long values for narrow screens.
 
-Example output:
-```
-Model      |TTFT |tok/s
------------|-----|-----
-Sonnet 4.6 |2.0s | 89
-Qwen GGUF  |633s |  2.0
-```
+### Lists & Hyperlinks
+- **Lists:** Use short native bulleted/numbered lists (`2–5` items) for enumerations (models tried, steps, specs); merge simple traits into prose when smoother.
+- **Links:** Keep clickable `[short label](url)` links for public resources (repos, videos, podcasts, docs); strip private/internal links and bare URLs.
 
-Rules:
-- Wrap in a fenced code block (` ``` `)
-- Remove the `|---|` separator row
-- Align each column by padding with spaces to fixed width
-- Keep column headers on first row, dashes on second row
-- Truncate long values if needed for readability
+### File Paths & Hostnames
+Drop internal paths (`/Users/`, `/tmp/`, `/home/`, `~/`, and relative script/result paths) or describe functionally. Replace model paths with model names (e.g., `Qwen3-TTS-12Hz-1.7B-Base`). Keep hostnames/ports only when relevant, capitalizing named machines consistently (`Hillary`).
 
-### Bullet Lists → Prose
+### Readability, Pacing & Tone
+- **Paragraphs:** Target `40–70` words (`1–3` sentences); split anything over `~100` words.
+- **Subheadings:** Add a short, story-driven `##` heading every `2–4` paragraphs (`~200–300` words) — e.g., *Going Local*, *Google Colab Tips* — instead of dense lab-report titles.
+- **Lead & arc:** Open with outcome, hardware/access context, and a quick transition. Each section stands alone; write for a technical reader new to the source; end with a forward-looking closer.
+- **Plain English on first use:** Define acronyms, jargon, and niche tools in parentheses or one sentence on first mention while keeping exact specs.
+- **Honest calibration:** Label hypotheses (*"Best guess:..."*), avoid hype (*"a step better"*), and note minimum hardware specs when featuring high-end rigs.
+- **Bold sparingly:** First model mention, key terms, and critical findings only — never full sentences.
+- **Blockquotes:** Max one `>` per major section for the key takeaway; never repeat it verbatim in the adjacent paragraph.
 
-Convert bullet lists to flowing sentences or short paragraphs.
-
-Input:
-```
-- Fast TTFT
-- Good code quality
-- Missing chmod
-```
-
-Output:
-```
-TTFT is fast and code quality is solid, but chmod handling is missing.
-```
-
-Exception: if list items are too distinct to merge naturally, use a compact inline format:
-`Item one. Item two. Item three.`
-
-### Hyperlinks → Plain Text
-
-Strip URLs entirely. Keep the link text only.
-
-Input: `See the [Jellyfin issue](https://github.com/jellyfin/jellyfin/issues/10809)`
-Output: `See the Jellyfin issue`
-
-### File Paths → Strip or Summarise
-
-Remove absolute file paths — they are internal implementation details irrelevant to a public audience. Either drop the path entirely or replace it with a short functional description.
-
-Input: `Installed at /Users/admin/venvs/mlx/bin/vmlx-serve, running on port 1236.`
-Output: `Running on port 1236.`
-
-Input: `Script: benchmarks/kvcache/bench_kvcache.py`
-Output: *(drop the line entirely — script paths add no value to a public reader)*
-
-Input: `Raw output saved to /tmp/bench-multiway-outputs/jang-output.ts on hillary`
-Output: *(drop entirely)*
-
-Rules:
-- Paths starting with `/Users/`, `/tmp/`, `/home/`, `~/' → remove or replace with functional description
-- Relative paths used as internal references (script locations, result file paths) → drop
-- Port numbers and hostnames (`:1236`, `hillary`) → keep if relevant to the technical point being made
-- Model paths like `/Users/admin/.lmstudio/models/...` → replace with the model name only (e.g. `JANGQ-AI/Qwen3.5-397B-A17B-JANG_2L`)
-
-### Blockquotes for Key Insights
-
-Use `>` blockquotes to highlight the single most important takeaway per section — the thing
-a reader should remember if they skim. Don't blockquote everything; one per major section max.
-
-### Bold: Sparingly
-
-Use `**bold**` for model names on first mention, key terms, and critical findings only.
-Do not bold entire sentences.
-
-### Headers
-
-Keep `#` and `##` headers. They render in X articles and provide structure.
-
-### Code Blocks
-
-Keep all code blocks. They render correctly in X articles.
-
-### Tone and Structure
-
-- Lead with what changed or what's interesting — not with background
-- Each section should stand alone; readers may jump in anywhere
-- End with a forward-looking closer ("What's Next", "Next up:", etc.)
-- Write for someone technical who hasn't read the source document
-- Prefer short paragraphs (2-4 sentences) over long ones
+### Visuals & Pre-Publish Check
+- **Visuals:** Exact **`5:2`** cover image (not `16:9`); suggest `1–2` inline visual slots (screenshot, chart, diagram).
+- **Sanity check:** Balanced parentheses, no truncated list items, consistent `Attempt 1/2/3` labels, host capitalization, and language tags (`EN`/`KO`), plus all `[INSERT ... URL]` placeholders flagged.
 
 ## Example
-
-See `/Users/admin/hillary-config/docs/x-article-code-quality-2026-03-21.md` on hillary for
-a full worked example converting a benchmark results `.md` into X article format.
+`/Users/admin/hillary-config/docs/x-article-code-quality-2026-03-21.md` on hillary.

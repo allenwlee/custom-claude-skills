@@ -1,54 +1,26 @@
 ---
 name: x-article
-description: Reformats any markdown file into X (Twitter) article format. Converts markdown tables to ASCII, bullet lists to prose, strips hyperlinks, and applies X article conventions. Use when the user invokes /x-article with a file path, or asks to format/convert a .md file for X or Twitter.
+description: Reformats a markdown file into a readable, copy-paste-ready X Article with HTML preview delivery. Use when the user invokes /x-article with a file path, or asks to format/convert a .md file for X or Twitter.
 ---
 
 # X Article Formatter
 
-Reformats a markdown file into a copy-paste-ready X article. X articles support a limited markdown subset — tables and bullet lists require conversion.
+Reformats a markdown file into an X Article, renders clean HTML for rich-text pasting, and opens it for review.
 
 ## Workflow
 
-### 1. Read the source file
-
-For local paths — use the Read tool directly.
-
-For `hillary:` prefixed paths — strip the prefix, read via SSH:
-```bash
-ssh hillary "cat /path/to/file.md"
-```
-
-### 2. Load the formatting rules
-
-Read `references/formatting-rules.md` before converting. It contains the full rules with examples.
-
-### 3. Convert the content
-
-Apply all formatting rules from the reference file. Key transforms:
-
-- **Tables** → ASCII fixed-width inside a fenced code block
-- **Bullet lists** → prose paragraphs
-- **Hyperlinks** → plain text, URLs dropped
-- **File paths** → strip or replace with functional description (public audience, paths are irrelevant)
-- **Blockquotes** → one `>` per major section for the key insight
-- **Headers, code blocks, bold, horizontal rules** → keep as-is
-- **Tone** → short paragraphs, end with a forward-looking closer
-
-Preserve all metrics, model names, and technical values exactly — do not paraphrase numbers.
-
-### 4. Write the output
-
-Output path: same directory as source, filename `<original>-x.md`.
-
-For local files — use the Write tool.
-
-For hillary files — write back via SSH:
-```bash
-ssh hillary "cat > /path/to/file-x.md" << 'EOF'
-<content>
-EOF
-```
-
-### 5. Confirm
-
-Print the full output path when done.
+1. **Read source.** `Read` local paths; for `hillary:` paths strip the prefix and run `ssh hillary "cat /path/to/file.md"`.
+2. **Load `references/formatting-rules.md`** and apply every platform, pacing, and editorial rule.
+3. **Convert.**
+   - Preserve all metrics, model names, and technical values verbatim. Label speculation explicitly (*"Best guess:..."*).
+   - Web-search before claiming an external tool, trainer, or feature does not exist.
+   - Flag missing public URLs with `[INSERT ... URL]`.
+4. **Write `<original>-x.md`** in the same directory (`Write` locally, or `ssh hillary "cat > /path/to/file-x.md" << 'EOF'`).
+5. **Render & deliver HTML.** X parses clipboard `text/html`, not raw Markdown. Render without custom CSS and deliver via `show-locally`:
+   ```bash
+   pandoc -s -f gfm -t html "<output-md>" -o "/tmp/<basename>.html"
+   python3 ~/.agents/skills/show-locally/scripts/show_on_local.py show "/tmp/<basename>.html"
+   ```
+   - Pass `--no-open` on every follow-up revision in the same session to overwrite in place for `Cmd+R`.
+   - Fallbacks: local `open` (on the user's Mac), VS Code Markdown Preview (`Cmd+Shift+V`), or `pandoc -f gfm -t html "<output-md>" | textutil -stdin -format html -convert rtf -stdout | pbcopy`.
+6. **Confirm.** Print `.md` and `.html` paths, any `[INSERT ... URL]` placeholders, exact `rows × columns` (incl. header) per table, and `1–2` suggested inline visual slots (noting `5:2` cover). Remind the user to paste `#` into the Title field, paste the body from paragraph 1, and insert a native X **Table** of the listed size before pasting each pipe block.
